@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Прогноз погоды</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .search-container {
+            display: flex;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            border-radius: 50px;
+            overflow: hidden;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        #cityInput {
+            flex: 1;
+            padding: 15px 25px;
+            border: none;
+            font-size: 1.1rem;
+            background: rgba(255, 255, 255, 0.9);
+        }
+        
+        #cityInput:focus {
+            outline: none;
+            background: white;
+        }
+        
+        #searchBtn {
+            padding: 15px 30px;
+            background: #ff7e5f;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        #searchBtn:hover {
+            background: #ff6b4a;
+        }
+        
+        .loading {
+            text-align: center;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .spinner {
+            border: 5px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 5px solid #fff;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error-message {
+            background: rgba(255, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .weather-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+            display: none;
+        }
+        
+        .weather-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .city-name {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+        
+        .date {
+            font-size: 1.1rem;
+            opacity: 0.8;
+        }
+        
+        .weather-main {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        
+        .temperature {
+            font-size: 4rem;
+            font-weight: bold;
+        }
+        
+        .weather-icon {
+            font-size: 5rem;
+            margin-right: 20px;
+        }
+        
+        .weather-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .detail-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+        }
+        
+        .detail-title {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-bottom: 10px;
+        }
+        
+        .detail-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        
+        .recommendations {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 20px;
+        }
+        
+        .recommendations h3 {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .recommendations ul {
+            list-style-type: none;
+        }
+        
+        .recommendations li {
+            margin-bottom: 10px;
+            padding-left: 25px;
+            position: relative;
+        }
+        
+        .recommendations li:before {
+            content: "•";
+            color: #ff7e5f;
+            font-size: 1.5rem;
+            position: absolute;
+            left: 0;
+            top: -5px;
+        }
+        
+        .history {
+            margin-top: 30px;
+        }
+        
+        .history h2 {
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .history-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+        }
+        
+        .history-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 20px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .history-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        @media (max-width: 768px) {
+            .weather-main {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .temperature {
+                font-size: 3rem;
+            }
+            
+            .weather-icon {
+                margin-right: 0;
+                margin-bottom: 10px;
+            }
+            
+            .weather-header {
+                flex-direction: column;
+                gap: 10px;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-cloud-sun"></i> Прогноз погоды</h1>
+            <p class="subtitle">Узнайте текущую погоду в любом городе мира</p>
+        </header>
+        
+        <div class="search-container">
+            <input type="text" id="cityInput" placeholder="Введите название города...">
+            <button id="searchBtn">Поиск</button>
+        </div>
+        
+        <div class="loading">
+            <div class="spinner"></div>
+            <p>Загрузка данных о погоде...</p>
+        </div>
+        
+        <div class="error-message" id="errorMessage">
+            Город не найден. Пожалуйста, проверьте правильность написания.
+        </div>
+        
+        <div class="weather-card" id="weatherCard">
+            <div class="weather-header">
+                <div class="city-name" id="cityName">Город</div>
+                <div class="date" id="currentDate">Дата</div>
+            </div>
+            
+            <div class="weather-main">
+                <div class="weather-icon" id="weatherIcon"></div>
+                <div class="temperature" id="temperature">0°C</div>
+                <div class="weather-description" id="weatherDescription">Описание</div>
+            </div>
+            
+            <div class="weather-details">
+                <div class="detail-card">
+                    <div class="detail-title">Ощущается как</div>
+                    <div class="detail-value" id="feelsLike">0°C</div>
+                </div>
+                <div class="detail-card">
+                    <div class="detail-title">Влажность</div>
+                    <div class="detail-value" id="humidity">0%</div>
+                </div>
+                <div class="detail-card">
+                    <div class="detail-title">Ветер</div>
+                    <div class="detail-value" id="windSpeed">0 м/с</div>
+                </div>
+                <div class="detail-card">
+                    <div class="detail-title">Давление</div>
+                    <div class="detail-value" id="pressure">0 hPa</div>
+                </div>
+            </div>
+            
+            <div class="recommendations">
+                <h3><i class="fas fa-lightbulb"></i> Рекомендации</h3>
+                <ul id="recommendationsList">
+                    <li>Рекомендации по погоде появятся здесь</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="history" id="searchHistory">
+            <h2>История поиска</h2>
+            <div class="history-list" id="historyList">
+                <!-- История поиска будет добавляться здесь -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const apiKey = '8643e5fa4d67cb1ad3c160e1d6c66d90';
+            const cityInput = document.getElementById('cityInput');
+            const searchBtn = document.getElementById('searchBtn');
+            const weatherCard = document.getElementById('weatherCard');
+            const loading = document.querySelector('.loading');
+            const errorMessage = document.getElementById('errorMessage');
+            const historyList = document.getElementById('historyList');
+            
+            // Элементы для отображения данных о погоде
+            const cityName = document.getElementById('cityName');
+            const currentDate = document.getElementById('currentDate');
+            const weatherIcon = document.getElementById('weatherIcon');
+            const temperature = document.getElementById('temperature');
+            const weatherDescription = document.getElementById('weatherDescription');
+            const feelsLike = document.getElementById('feelsLike');
+            const humidity = document.getElementById('humidity');
+            const windSpeed = document.getElementById('windSpeed');
+            const pressure = document.getElementById('pressure');
+            const recommendationsList = document.getElementById('recommendationsList');
+            
+            // Загрузка истории поиска из localStorage
+            let searchHistory = JSON.parse(localStorage.getItem('weatherSearchHistory')) || [];
+            renderSearchHistory();
+            
+            // Установка текущей даты
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            currentDate.textContent = now.toLocaleDateString('ru-RU', options);
+            
+            // Обработчик клика по кнопке поиска
+            searchBtn.addEventListener('click', function() {
+                const city = cityInput.value.trim();
+                if (city) {
+                    getWeatherData(city);
+                }
+            });
+            
+            // Обработчик нажатия Enter в поле ввода
+            cityInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    const city = cityInput.value.trim();
+                    if (city) {
+                        getWeatherData(city);
+                    }
+                }
+            });
+            
+            // Функция для получения данных о погоде
+            function getWeatherData(city) {
+                loading.style.display = 'block';
+                weatherCard.style.display = 'none';
+                errorMessage.style.display = 'none';
+                
+                const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric&lang=ru`;
+                
+                fetch(url)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Город не найден');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        displayWeatherData(data);
+                        addToSearchHistory(city);
+                        loading.style.display = 'none';
+                    })
+                    .catch(error => {
+                        console.error('Ошибка:', error);
+                        loading.style.display = 'none';
+                        errorMessage.style.display = 'block';
+                    });
+            }
+            
+            // Функция для отображения данных о погоде
+            function displayWeatherData(data) {
+                // Основные данные
+                cityName.textContent = data.name + ', ' + data.sys.country;
+                temperature.textContent = Math.round(data.main.temp) + '°C';
+                weatherDescription.textContent = data.weather[0].description;
+                
+                // Дополнительные данные
+                feelsLike.textContent = Math.round(data.main.feels_like) + '°C';
+                humidity.textContent = data.main.humidity + '%';
+                windSpeed.textContent = data.wind.speed + ' м/с';
+                pressure.textContent = data.main.pressure + ' hPa';
+                
+                // Иконка погоды
+                const iconCode = data.weather[0].icon;
+                const iconUrl = `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+                weatherIcon.innerHTML = `<img src="${iconUrl}" alt="${data.weather[0].description}">`;
+                
+                // Генерация рекомендаций
+                generateRecommendations(data);
+                
+                // Показываем карточку с погодой
+                weatherCard.style.display = 'block';
+            }
+            
+            // Функция для генерации рекомендаций
+            function generateRecommendations(data) {
+                const temp = data.main.temp;
+                const humidity = data.main.humidity;
+                const windSpeed = data.wind.speed;
+                const weatherMain = data.weather[0].main;
+                const recommendations = [];
+                
+                // Рекомендации по температуре
+                if (temp < 0) {
+                    recommendations.push("Оденьтесь очень тепло - на улице мороз!");
+                } else if (temp < 10) {
+                    recommendations.push("Наденьте теплую куртку и шапку.");
+                } else if (temp < 20) {
+                    recommendations.push("Легкая куртка или свитер будут в самый раз.");
+                } else {
+                    recommendations.push("Погода отличная для легкой одежды!");
+                }
+                
+                // Рекомендации по осадкам
+                if (weatherMain === 'Rain') {
+                    recommendations.push("Не забудьте зонт - ожидается дождь.");
+                } else if (weatherMain === 'Snow') {
+                    recommendations.push("Наденьте непромокаемую обувь - идет снег.");
+                } else if (weatherMain === 'Clear') {
+                    recommendations.push("Отличный день для прогулки на свежем воздухе!");
+                }
+                
+                // Рекомендации по ветру
+                if (windSpeed > 10) {
+                    recommendations.push("Ветер сильный, будьте осторожны на открытых участках.");
+                }
+                
+                // Рекомендации по влажности
+                if (humidity > 80) {
+                    recommendations.push("Высокая влажность, может ощущаться духота.");
+                } else if (humidity < 30) {
+                    recommendations.push("Низкая влажность, не забудьте пить воду.");
+                }
+                
+                // Обновляем список рекомендаций
+                recommendationsList.innerHTML = '';
+                recommendations.forEach(rec => {
+                    const li = document.createElement('li');
+                    li.textContent = rec;
+                    recommendationsList.appendChild(li);
+                });
+            }
+            
+            // Функция для добавления города в историю поиска
+            function addToSearchHistory(city) {
+                // Удаляем город, если он уже есть в истории (чтобы избежать дублирования)
+                searchHistory = searchHistory.filter(item => item.toLowerCase() !== city.toLowerCase());
+                
+                // Добавляем город в начало истории
+                searchHistory.unshift(city);
+                
+                // Ограничиваем историю 5 последними запросами
+                if (searchHistory.length > 5) {
+                    searchHistory.pop();
+                }
+                
+                // Сохраняем историю в localStorage
+                localStorage.setItem('weatherSearchHistory', JSON.stringify(searchHistory));
+                
+                // Обновляем отображение истории
+                renderSearchHistory();
+            }
+            
+            // Функция для отображения истории поиска
+            function renderSearchHistory() {
+                historyList.innerHTML = '';
+                
+                if (searchHistory.length === 0) {
+                    const emptyMsg = document.createElement('div');
+                    emptyMsg.textContent = 'История поиска пуста';
+                    emptyMsg.style.opacity = '0.7';
+                    historyList.appendChild(emptyMsg);
+                    return;
+                }
+                
+                searchHistory.forEach(city => {
+                    const historyItem = document.createElement('div');
+                    historyItem.className = 'history-item';
+                    historyItem.textContent = city;
+                    historyItem.addEventListener('click', () => {
+                        cityInput.value = city;
+                        getWeatherData(city);
+                    });
+                    historyList.appendChild(historyItem);
+                });
+            }
+            
+            // Автоматически загружаем погоду для Минска при загрузке страницы
+            getWeatherData('Minsk');
+        });
+    </script>
+</body>
+</html>
